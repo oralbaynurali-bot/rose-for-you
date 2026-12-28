@@ -46,11 +46,12 @@ function addPetal(angle, length, width, depth, delay, tilt = 0) {
   petals.push(group);
 
   const positions = [];
-  for (let row = 2; row <= 25; row++) {
-    const u = row / 27;
+  const rows = Math.max(7, Math.round(length * 11));
+  for (let row = 1; row <= rows; row++) {
+    const u = row / (rows + 1);
     const edge = Math.pow(Math.sin(Math.PI * (.07 + u * .86)), .62);
     const span = width * edge;
-    const columns = Math.max(1, Math.floor(span / .235));
+    const columns = Math.max(1, Math.floor(span / .285));
     for (let col = 0; col < columns; col++) {
       const v = (col + .5) / columns;
       const p = petalPoint(u + (Math.random() - .5) * .006, v, length, width);
@@ -80,11 +81,11 @@ function addPetal(angle, length, width, depth, delay, tilt = 0) {
 }
 
 // Concentric layers curl inward to make a recognizable open rose.
-for (let i = 0; i < 12; i++) addPetal(i * Math.PI * 2 / 12 + .08, 2.05, 1.22, -.24, i * .025, -.04);
-for (let i = 0; i < 10; i++) addPetal(i * Math.PI * 2 / 10 + .25, 1.73, 1.02, -.02, .18 + i * .025, -.02);
-for (let i = 0; i < 9; i++) addPetal(i * Math.PI * 2 / 9 + .12, 1.34, .80, .20, .36 + i * .02, .02);
-for (let i = 0; i < 7; i++) addPetal(i * 2.399, .92, .58, .39, .54 + i * .016, .06);
-for (let i = 0; i < 5; i++) addPetal(i * 2.399, .54, .40, .56, .68 + i * .012, .1);
+for (let i = 0; i < 12; i++) addPetal(i * Math.PI * 2 / 12 + .08, 2.05, .96, -.24, i * .025, -.04);
+for (let i = 0; i < 10; i++) addPetal(i * Math.PI * 2 / 10 + .25, 1.73, .84, -.02, .18 + i * .025, -.02);
+for (let i = 0; i < 9; i++) addPetal(i * Math.PI * 2 / 9 + .12, 1.34, .69, .20, .36 + i * .02, .02);
+for (let i = 0; i < 7; i++) addPetal(i * 2.399, .92, .53, .39, .54 + i * .016, .06);
+for (let i = 0; i < 5; i++) addPetal(i * 2.399, .54, .37, .56, .68 + i * .012, .1);
 
 // The stem uses the same repeated words as the bloom.
 const stem = new THREE.Group();
