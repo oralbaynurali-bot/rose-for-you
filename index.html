@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#10090d" />
+  <title>Для тебя</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <main class="scene" aria-label="Вращающаяся роза из слов «я тебя люблю»">
+    <div id="rose-fallback" aria-hidden="true">
+      <svg viewBox="0 0 400 680" preserveAspectRatio="xMidYMid meet">
+        <g id="fallback-bloom"></g>
+      </svg>
+    </div>
+    <header class="message"><span class="eyebrow">маленькое признание</span><h1>Я тебя люблю</h1><span class="rule"></span></header>
+    <div id="rose-stage" role="img" aria-label="Роза из надписей «я тебя люблю»"></div>
+    <footer>для тебя <span aria-hidden="true">♥</span></footer>
+  </main>
+  <script>
+    // Text-only fallback remains visible if the browser blocks the Three.js module.
+    const bloom = document.querySelector('#fallback-bloom');
+    const centerX = 200, centerY = 340;
+    const rings = [
+      { count: 12, length: 142, width: 56, rows: 10, cols: 2, delay: 0 },
+      { count: 10, length: 120, width: 48, rows: 9, cols: 2, delay: .25 },
+      { count: 9, length: 96, width: 39, rows: 8, cols: 2, delay: .5 },
+      { count: 7, length: 70, width: 29, rows: 7, cols: 2, delay: .75 },
+      { count: 5, length: 47, width: 20, rows: 6, cols: 2, delay: 1 }
+    ];
+    for (const ring of rings) for (let p = 0; p < ring.count; p++) {
+      const turn = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      turn.setAttribute('transform', `rotate(${p * 360 / ring.count + ring.count * 2} ${centerX} ${centerY})`);
+      const petal = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      petal.setAttribute('class', 'fallback-petal');
+      petal.style.animationDelay = `${ring.delay + p * .025}s`;
+      for (let row = 1; row <= ring.rows; row++) for (let col = 0; col < ring.cols; col++) {
+        const u = row / (ring.rows + 1);
+        const across = (col - (ring.cols - 1) / 2) * ring.width * Math.sin(Math.PI * u) / Math.max(1, ring.cols - 1);
+        const word = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        word.setAttribute('x', centerX + across); word.setAttribute('y', centerY - u * ring.length);
+        word.setAttribute('text-anchor', 'middle'); word.setAttribute('class', 'rose-word'); word.textContent = 'я тебя люблю';
+        petal.appendChild(word);
+      }
+      turn.appendChild(petal); bloom.appendChild(turn);
+    }
+    for (let row = 0; row < 20; row++) for (let col = -1; col <= 1; col++) {
+      const word = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      word.setAttribute('x', centerX + col * 12 + Math.sin(row * .12) * 7);
+      word.setAttribute('y', 480 + row * 5.8);
+      word.setAttribute('text-anchor', 'middle'); word.setAttribute('class', 'rose-word stem-word'); word.textContent = 'я тебя люблю';
+      bloom.appendChild(word);
+    }
+  </script>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
+
