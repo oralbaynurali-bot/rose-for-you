@@ -23,7 +23,7 @@ const textMaterial = new THREE.MeshBasicMaterial({
 });
 const textPlane = new THREE.PlaneGeometry(.30, .075);
 const petals = [];
-const shades = [0xc02b49, 0xe393a1, 0xa91635, 0xd45a70];
+const shades = [0x710b22, 0xa91532, 0xd34b65, 0xf0a4b0];
 
 // A gently cupped petal surface. Each visible mark on it is a small phrase.
 function petalPoint(u, v, length, width) {
@@ -58,7 +58,11 @@ function addPetal(angle, length, width, depth, delay, tilt = 0, base = 0) {
       const zJitter = (Math.random() - .5) * .018;
       const angleJitter = (Math.random() - .5) * .10;
       const size = .88 + Math.random() * .22;
-      const shade = shades[Math.random() < .64 ? 0 : Math.floor(Math.random() * shades.length)];
+      const edge = Math.abs(v - .5) * 2;
+      let shadeIndex = Math.min(3, Math.floor((1 - edge) * 4));
+      if (Math.sin(angle * 3 + u * 9) > .72) shadeIndex = Math.max(0, shadeIndex - 1);
+      if (Math.random() < .16) shadeIndex = Math.max(0, shadeIndex - 1);
+      const shade = shades[shadeIndex];
       positions.push({ p: new THREE.Vector3(p.x, p.y, p.z + zJitter), angle: angleJitter, size, shade });
     }
   }
