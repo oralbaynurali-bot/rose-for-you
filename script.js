@@ -7,24 +7,35 @@ camera.position.set(0, 0, 10.5);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
 host.appendChild(renderer.domElement);
-const rose = new THREE.Group(); rose.position.y = -0.15; scene.add(rose);
-const textTexture = makeTextTexture();
-const textMaterial = new THREE.SpriteMaterial({ map: textTexture, transparent: true, depthWrite: false, blending: THREE.NormalBlending, color: 0xffe4e9, opacity: 1 });
-const petals = [];
 
-// A petal lies in the flower's face plane and cups forward toward the viewer.
-function petalPoint(u, v, length, width, lift = 0) {
-  const edge = Math.pow(Math.sin(Math.PI * (.08 + u * .84)), .62);
+const rose = new THREE.Group();
+rose.position.y = -.12;
+scene.add(rose);
+const textMap = makeTextTexture();
+const textMaterial = new THREE.MeshBasicMaterial({
+  map: textMap,
+  transparent: true,
+  alphaTest: .08,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  toneMapped: false
+});
+const textPlane = new THREE.PlaneGeometry(.30, .075);
+const petals = [];
+const shades = [0xc02b49, 0xe393a1, 0xa91635, 0xd45a70];
+
+// A gently cupped petal surface. Each visible mark on it is a small phrase.
+function petalPoint(u, v, length, width) {
+  const edge = Math.pow(Math.sin(Math.PI * (.07 + u * .86)), .62);
   const across = (v - .5) * width * edge;
   const out = u * length;
-  const cup = .22 * Math.sin(Math.PI * u) + .19 * (1 - Math.abs(v - .5) * 2) * Math.sin(Math.PI * u);
-  const curl = -.16 * u * u;
-  return new THREE.Vector3(across, out, cup + curl + lift);
+  const cup = .22 * Math.sin(Math.PI * u) + .20 * (1 - Math.abs(v - .5) * 2) * Math.sin(Math.PI * u);
+  const curl = -.17 * u * u;
+  return new THREE.Vector3(across, out, cup + curl + .018);
 }
-function addPetal(angle, length, width, depth, count, delay, tilt = 0) {
+
+function addPetal(angle, length, width, depth, delay, tilt = 0) {
   const group = new THREE.Group();
   group.rotation.z = angle;
   group.rotation.x = tilt;
@@ -34,72 +45,111 @@ function addPetal(angle, length, width, depth, count, delay, tilt = 0) {
   rose.add(group);
   petals.push(group);
 
-  // The repeated words alone draw each petal; no solid petal mesh is added.
-  for (let i = 0; i < count; i++) {
-    const u = .08 + Math.random() * .84, v = .10 + Math.random() * .80;
-    const p = petalPoint(u, v, length, width, .025);
-    const sprite = new THREE.Sprite(textMaterial.clone());
-    sprite.position.copy(p);
-    const size = .115 + Math.random() * .025;
-    sprite.scale.set(size * 3.5, size, 1);
-    group.add(sprite);
+  const positions = [];
+  for (let row = 2; row <= 25; row++) {
+    const u = row / 27;
+    const edge = Math.pow(Math.sin(Math.PI * (.07 + u * .86)), .62);
+    const span = width * edge;
+    const columns = Math.max(1, Math.floor(span / .235));
+    for (let col = 0; col < columns; col++) {
+      const v = (col + .5) / columns;
+      const p = petalPoint(u + (Math.random() - .5) * .006, v, length, width);
+      const zJitter = (Math.random() - .5) * .018;
+      const angleJitter = (Math.random() - .5) * .10;
+      const size = .88 + Math.random() * .22;
+      const shade = shades[Math.random() < .64 ? 0 : Math.floor(Math.random() * shades.length)];
+      positions.push({ p: new THREE.Vector3(p.x, p.y, p.z + zJitter), angle: angleJitter, size, shade });
+    }
   }
+
+  const words = new THREE.InstancedMesh(textPlane, textMaterial, positions.length);
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+  positions.forEach((word, i) => {
+    dummy.position.copy(word.p);
+    dummy.rotation.z = word.angle;
+    dummy.scale.set(word.size, word.size, 1);
+    dummy.updateMatrix();
+    words.setMatrixAt(i, dummy.matrix);
+    tint.setHex(word.shade);
+    words.setColorAt(i, tint);
+  });
+  words.instanceMatrix.needsUpdate = true;
+  if (words.instanceColor) words.instanceColor.needsUpdate = true;
+  group.add(words);
 }
 
-// Four overlapping rings create the open, cupped bloom.
-for (let i = 0; i < 12; i++) addPetal(i * Math.PI * 2 / 12 + .08, 2.05, 1.22, -.24, 78, i * .035, -.04);
-for (let i = 0; i < 10; i++) addPetal(i * Math.PI * 2 / 10 + .25, 1.73, 1.02, -.02, 88, .30 + i * .03, -.02);
-for (let i = 0; i < 9; i++) addPetal(i * Math.PI * 2 / 9 + .12, 1.34, .80, .20, 82, .56 + i * .025, .02);
-for (let i = 0; i < 7; i++) addPetal(i * 2.399, .92, .58, .39, 42, .78 + i * .018, .06);
-// Small curled petals form the tight spiral at the heart.
-for (let i = 0; i < 5; i++) addPetal(i * 2.399, .54, .40, .56, 30, 1.02 + i * .02, .1);
+// Concentric layers curl inward to make a recognizable open rose.
+for (let i = 0; i < 12; i++) addPetal(i * Math.PI * 2 / 12 + .08, 2.05, 1.22, -.24, i * .025, -.04);
+for (let i = 0; i < 10; i++) addPetal(i * Math.PI * 2 / 10 + .25, 1.73, 1.02, -.02, .18 + i * .025, -.02);
+for (let i = 0; i < 9; i++) addPetal(i * Math.PI * 2 / 9 + .12, 1.34, .80, .20, .36 + i * .02, .02);
+for (let i = 0; i < 7; i++) addPetal(i * 2.399, .92, .58, .39, .54 + i * .016, .06);
+for (let i = 0; i < 5; i++) addPetal(i * 2.399, .54, .40, .56, .68 + i * .012, .1);
 
-// The stem is also made only from the same visible words.
-for (let row = 0; row < 26; row++) {
-  const y = -1.02 - row * .075;
-  const x = Math.sin(row * .11) * .09;
-  for (let col = -1; col <= 1; col++) {
-    const word = new THREE.Sprite(textMaterial.clone());
-    word.position.set(x + col * .11, y, -.12 + Math.abs(col) * .008);
-    word.scale.set(.37, .105, 1);
-    rose.add(word);
-  }
+// The stem uses the same repeated words as the bloom.
+const stem = new THREE.Group();
+stem.position.z = -.14;
+rose.add(stem);
+const stemWords = new THREE.InstancedMesh(textPlane, textMaterial, 84);
+const stemDummy = new THREE.Object3D();
+const stemColor = new THREE.Color(0x9d1834);
+let stemIndex = 0;
+for (let row = 0; row < 28; row++) for (let col = -1; col <= 1; col++) {
+  stemDummy.position.set(Math.sin(row * .11) * .07 + col * .10, -1.06 - row * .066, 0);
+  stemDummy.rotation.z = (Math.random() - .5) * .08;
+  stemDummy.scale.set(.73, .73, 1);
+  stemDummy.updateMatrix();
+  stemWords.setMatrixAt(stemIndex, stemDummy.matrix);
+  stemWords.setColorAt(stemIndex++, stemColor);
 }
+stemWords.instanceMatrix.needsUpdate = true;
+if (stemWords.instanceColor) stemWords.instanceColor.needsUpdate = true;
+stem.add(stemWords);
+
 function makeTextTexture() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-  const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 49px Georgia, serif';
-  x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = '#430011'; x.strokeText('я тебя люблю', 256, 65); x.fillStyle = '#d20a35'; x.fillText('я тебя люблю', 256, 65);
-  return new THREE.CanvasTexture(c);
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 48px Georgia, serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('я тебя люблю', 256, 64);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
 }
+
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
   camera.position.z = window.innerWidth < 600 ? 11.8 : 10.5;
   camera.updateProjectionMatrix();
 }
-window.addEventListener('resize', resize); resize();
+window.addEventListener('resize', resize);
+resize();
+
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
-  rose.rotation.z = t * .115;
-  rose.rotation.y = Math.sin(t * .28) * .13;
-  rose.position.y = -.15 + Math.sin(t * .8) * .035;
-  for (const p of petals) {
-    const progress = THREE.MathUtils.clamp((t - p.userData.delay) / 1.7, 0, 1);
+  rose.rotation.z = t * .045;
+  rose.rotation.y = Math.sin(t * .22) * .11;
+  rose.position.y = -.12 + Math.sin(t * .65) * .025;
+  for (const petal of petals) {
+    const progress = THREE.MathUtils.clamp((t - petal.userData.delay) / 1.35, 0, 1);
     const open = 1 - Math.pow(1 - progress, 3);
-    p.scale.setScalar(.025 + open * .975);
+    petal.scale.setScalar(.025 + open * .975);
   }
   renderer.render(scene, camera);
 }
 animate();
 document.querySelector('#rose-fallback')?.classList.add('hidden');
-if (window.Telegram?.WebApp) { const tg = window.Telegram.WebApp; tg.ready(); tg.expand(); }
-
-
-
-
-
-
-
-
+if (window.Telegram?.WebApp) {
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+}
